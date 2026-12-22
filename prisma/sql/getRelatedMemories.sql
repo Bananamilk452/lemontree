@@ -1,17 +1,21 @@
 -- @param {String} $1:diaryId
 -- @param {DateTime} $2:date
+-- @param {String} $3:userId
 WITH 
 diary_embeddings AS (
   SELECT embedding.vector, embedding."diaryId"
   FROM embedding
-  WHERE "diaryId" = $1
+  JOIN diary ON embedding."diaryId" = diary.id
+  WHERE embedding."diaryId" = $1
+    AND diary."userId" = $3
 ),
 memory_embeddings AS (
   SELECT memory.id AS "memoryId", embedding.vector AS memory_vector, memory.content, diary.date as date
   FROM memory
   JOIN embedding ON memory.id = embedding."memoryId"
   JOIN diary ON memory."diaryId" = diary.id
-  WHERE $2 > diary.date
+  WHERE memory."userId" = $3
+    AND $2 > diary.date
 ),
 all_similarities AS (
   SELECT 

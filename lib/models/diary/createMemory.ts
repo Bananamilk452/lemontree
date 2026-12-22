@@ -19,7 +19,7 @@ import { ApplicationError, NotFoundError } from "~/utils/error";
 
 export async function createMemory(diaryId: string, userId: string) {
   const diary = await prisma.diary.findUnique({
-    where: { id: diaryId },
+    where: { id: diaryId, userId },
     include: {
       _count: {
         select: {
@@ -53,7 +53,7 @@ export async function createMemory(diaryId: string, userId: string) {
     responseFormat: providerStrategy(createMemorySchema),
   });
 
-  const relatedMemories = await getRelatedMemories(diary.id);
+  const relatedMemories = await getRelatedMemories(diary.id, userId);
   const similarMemories = JSON.stringify(
     relatedMemories.map((memory) => ({
       date: format(memory.date, "yyyy-MM-dd"),
@@ -136,10 +136,11 @@ async function createMemoryEmbedding(memories: Memory[]) {
   return { memories, embeddings };
 }
 
-async function getRelatedMemories(diaryId: string) {
+async function getRelatedMemories(diaryId: string, userId: string) {
   const diary = await prisma.diary.findUnique({
     where: {
       id: diaryId,
+      userId,
     },
   });
 
@@ -148,7 +149,7 @@ async function getRelatedMemories(diaryId: string) {
   }
 
   const memories = await prisma.$queryRawTyped(
-    getRelatedMemoriesQuery(diary.id, diary.date),
+    getRelatedMemoriesQuery(diary.id, diary.date, userId),
   );
 
   return memories;
