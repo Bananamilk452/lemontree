@@ -32,7 +32,7 @@ export const diary = {
   async deleteMemoriesAndEmbeddings(diaryId: string, userId: string) {
     return prisma.$transaction([
       prisma.embedding.deleteMany({
-        where: { diaryId },
+        where: { diaryId, diary: { userId } },
       }),
       prisma.memory.deleteMany({
         where: { diaryId, userId },
@@ -44,18 +44,7 @@ export const diary = {
     userId: string,
     data: { content: string; date: Date },
   ) {
-    const diary = await prisma.diary.upsert({
-      where: {
-        id: diaryId || "00000000-0000-0000-0000-0000-000000000000",
-      },
-      create: {
-        ...data,
-        userId,
-      },
-      update: {
-        ...data,
-      },
-    });
+    const diary = await this.saveDiary(diaryId, userId, data);
 
     // UPDATE 시에는 기존의 임베딩과 메모리를 삭제하고 새로 생성
     if (diaryId) {
@@ -76,20 +65,30 @@ export const diary = {
     userId: string,
     data: { content: string; date: Date },
   ) {
-    const diary = await prisma.diary.upsert({
-      where: {
-        id: diaryId || "00000000-0000-0000-0000-0000-000000000000",
-      },
-      create: {
-        ...data,
-        userId,
-      },
-      update: {
-        ...data,
-      },
-    });
+    const diary = await this.saveDiary(diaryId, userId, data);
 
     return { diary };
+  },
+
+  // diaryId가 있으면 본인 일기만 수정, 없으면 새로 생성
+  async saveDiary(
+    diaryId: string | undefined,
+    userId: string,
+    data: { content: string; date: Date },
+  ) {
+    if (!diaryId) {
+      return prisma.diary.create({
+        data: {
+          ...data,
+          userId,
+        },
+      });
+    }
+
+    return prisma.diary.update({
+      where: { id: diaryId, userId },
+      data,
+    });
   },
 
   async updateDiary(
